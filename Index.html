@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kết Nối Sâu - Reflection 2024</title>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #4a6670;
+            --accent-color: #d4a373;
+            --bg-color: #fefae0;
+            --text-color: #283618;
+            --danger-color: #e63946; /* Màu đỏ cảnh báo */
+            --reset-color: #bc6c25;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Khu vực đồng hồ */
+        #timer-wrapper {
+            position: absolute;
+            top: 20px;
+            right: 30px;
+            text-align: center;
+            z-index: 10;
+        }
+
+        #timer-display {
+            background: rgba(255, 255, 255, 0.6);
+            padding: 10px 25px;
+            border-radius: 15px;
+            border: 2px solid var(--primary-color);
+            cursor: pointer;
+            transition: all 0.3s;
+            backdrop-filter: blur(5px);
+        }
+
+        #timer-display:hover {
+            transform: scale(1.05);
+            background: white;
+        }
+
+        #timer {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            font-family: 'Courier New', Courier, monospace;
+            transition: color 0.5s ease;
+        }
+
+        /* Hiệu ứng khi sắp hết giờ */
+        .timer-warning {
+            color: var(--danger-color) !important;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        #timer-menu {
+            display: none;
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: white;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 10px;
+            min-width: 160px;
+        }
+
+        .menu-btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            margin: 5px 0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        .btn-pause { background: var(--accent-color); color: white; }
+        .btn-reset { background: var(--reset-color); color: white; }
+        .btn-close { background: #f0f0f0; color: #555; }
+
+        .container {
+            text-align: center;
+            max-width: 700px;
+            padding: 50px;
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 25px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.05);
+            backdrop-filter: blur(10px);
+        }
+
+        h1 { color: var(--primary-color); font-size: 1.6rem; letter-spacing: 1.5px; margin-bottom: 40px; }
+
+        .question-box { min-height: 220px; display: flex; flex-direction: column; justify-content: center; align-items: center; margin-bottom: 40px; }
+        #question-text { font-size: 1.45rem; line-height: 1.7; font-weight: 500; color: #222; }
+        #hint-text { margin-top: 20px; font-style: italic; color: #777; font-size: 1rem; }
+
+        .btn-random {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 18px 45px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(74, 102, 112, 0.3);
+            transition: all 0.3s;
+        }
+        .btn-random:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(74, 102, 112, 0.4); }
+
+        .fade-in { animation: fadeIn 0.8s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<audio id="fireworkSound" src="https://assets.mixkit.co/active_storage/sfx/2014/2014-preview.mp3"></audio>
+
+<div id="timer-wrapper">
+    <div id="timer-display" onclick="toggleMenu()">
+        <div style="font-size: 0.7rem; text-transform: uppercase; color: #888; margin-bottom: 3px;">Quản lý thời gian</div>
+        <div id="timer">15:00</div>
+    </div>
+    <div id="timer-menu">
+        <button class="menu-btn btn-pause" id="pauseResumeBtn" onclick="pauseResumeTimer()">BẮT ĐẦU</button>
+        <button class="menu-btn btn-reset" onclick="resetTimer()">KHỞI ĐỘNG LẠI</button>
+        <button class="menu-btn btn-close" onclick="toggleMenu()">ĐÓNG</button>
+    </div>
+</div>
+
+<div class="container">
+    <h1>KHOẢNG LẶNG KẾT NỐI</h1>
+    <div class="question-box">
+        <div id="question-text" class="fade-in">Mọi thứ đã sẵn sàng.<br>Hãy nhấn RANDOM để bắt đầu chia sẻ.</div>
+        <div id="hint-text"></div>
+    </div>
+    <button class="btn-random" onclick="randomQuestion()">RANDOM CÂU HỎI</button>
+</div>
+
+<script>
+    // Toàn bộ các câu hỏi của bạn
+    const questions = [
+        { q: "Trong một năm vừa qua, có khoảnh khắc nào khiến bạn nhận ra mình đã thay đổi – dù rất nhỏ?", h: "Gợi ý: Nói về chuyển động nội tâm, không phải thành tích." },
+        { q: "Điều gì trong năm qua đã làm bạn mệt nhất, và bạn đã cố gắng đi qua nó ra sao?", h: "Gợi ý: Câu hỏi về sức chịu đựng, không phải than thở." },
+        { q: "Có điều gì ở bạn mà người khác thường không nhìn thấy, nhưng bạn muốn được hiểu rõ hơn?", h: "Gợi ý: Mở cửa cho sự chân thật." },
+        { q: "Nếu năm mới không cần “phải giỏi hơn”, chỉ cần sống đúng hơn, thì bạn muốn giữ lại điều gì?", h: "Gợi ý: Định nghĩa lại trưởng thành." },
+        { q: "Trong tập thể này, có một điều nhỏ nào bạn mong chúng ta có thể làm khác đi?", h: "Gợi ý: Trách nhiệm tập thể." },
+        { q: "Nếu nhìn lại một năm qua như một chặng đường, bạn học được điều gì quan trọng nhất?", h: "Gợi ý: Bắt đầu từ nhận thức." },
+        { q: "Có giai đoạn nào trong năm qua bạn cảm thấy mình không ổn, chậm hơn người khác?", h: "Gợi ý: Sự đồng cảm nhanh trong nhóm." },
+        { q: "Trong team này, có lúc nào bạn cảm thấy được tiếp thêm năng lượng hoặc thấy mình cô đơn?", h: "Gợi ý: Nhìn lại mối quan hệ." },
+        { q: "Có điều gì về cách bạn làm việc mà bạn nghĩ nếu mọi người hiểu rõ hơn thì việc đồng hành sẽ nhẹ hơn?", h: "Gợi ý: Tự chịu trách nhiệm." },
+        { q: "Bước sang năm mới, nếu chỉ một mong muốn cho chính mình trong team này, bạn muốn gì?", h: "Gợi ý: Hướng tương lai." },
+        { q: "Có điều gì bạn từng nghĩ là điểm yếu của mình, nhưng dần nhận ra nó cũng là một phần sức mạnh?", h: "Gợi ý: Biến thử thách thành bài học." },
+        { q: "Xuất phát điểm của bạn đã ảnh hưởng đến cách bạn nhìn công việc như thế nào?", h: "Gợi ý: Hiểu về sự khác biệt vùng miền/hoàn cảnh." },
+        { q: "Khi đóng góp cho team, điều gì làm bạn thấy xứng đáng nhất dù không ai nhìn thấy?", h: "Gợi ý: Giá trị vô hình." },
+        { q: "Có điều gì bạn đang tự học để trưởng thành hơn, dù chưa chắc mình đã làm tốt?", h: "Gợi ý: Tinh thần cầu tiến." }
+    ];
+
+    let timeLeft = 15 * 60;
+    let timerInterval = null;
+    let isPaused = true;
+    let lastIndex = -1;
+
+    function toggleMenu() {
+        const menu = document.getElementById('timer-menu');
+        menu.style.display = (menu.style.display === 'block') ? 'none' : 'block';
+    }
+
+    function updateTimerDisplay() {
+        const timerEl = document.getElementById('timer');
+        let mins = Math.floor(timeLeft / 60);
+        let secs = timeLeft % 60;
+        timerEl.innerText = `${mins < 10 ? '0'+mins : mins}:${secs < 10 ? '0'+secs : secs}`;
+        
+        // Thêm màu đỏ khi còn dưới 1 phút (60 giây)
+        if (timeLeft <= 60 && timeLeft > 0) {
+            timerEl.classList.add('timer-warning');
+        } else {
+            timerEl.classList.remove('timer-warning');
+        }
+    }
+
+    function pauseResumeTimer() {
+        const btn = document.getElementById('pauseResumeBtn');
+        if (isPaused) {
+            isPaused = false;
+            btn.innerText = "TẠM NGỪNG";
+            timerInterval = setInterval(() => {
+                if (timeLeft > 0) {
+                    timeLeft--;
+                    updateTimerDisplay();
+                } else {
+                    clearInterval(timerInterval);
+                    finishEffect();
+                }
+            }, 1000);
+        } else {
+            isPaused = true;
+            btn.innerText = "TIẾP TỤC";
+            clearInterval(timerInterval);
+        }
+        toggleMenu();
+    }
+
+    function resetTimer() {
+        clearInterval(timerInterval);
+        timeLeft = 15 * 60;
+        isPaused = true;
+        updateTimerDisplay();
+        document.getElementById('pauseResumeBtn').innerText = "BẮT ĐẦU";
+        toggleMenu();
+    }
+
+    function finishEffect() {
+        // Bật pháo hoa 15 giây
+        const sound = document.getElementById('fireworkSound');
+        sound.play();
+        const end = Date.now() + (15 * 1000);
+        (function frame() {
+            confetti({ particleCount: 7, angle: 60, spread: 60, origin: { x: 0 }, colors: ['#4a6670', '#d4a373', '#e63946'] });
+            confetti({ particleCount: 7, angle: 120, spread: 60, origin: { x: 1 }, colors: ['#4a6670', '#d4a373', '#e63946'] });
+            if (Date.now() < end) requestAnimationFrame(frame);
+        }());
+    }
+
+    function randomQuestion() {
+        const qText = document.getElementById('question-text');
+        const hText = document.getElementById('hint-text');
+        qText.classList.remove('fade-in');
+        
+        let idx;
+        do { idx = Math.floor(Math.random() * questions.length); } while (idx === lastIndex);
+        lastIndex = idx;
+
+        setTimeout(() => {
+            qText.innerText = questions[idx].q;
+            hText.innerText = questions[idx].h;
+            qText.classList.add('fade-in');
+        }, 50);
+    }
+</script>
+</body>
+</html>
